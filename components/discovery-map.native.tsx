@@ -1,5 +1,13 @@
-import MapView, { Circle, Marker } from 'react-native-maps';
+import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
+import MapView, { Circle, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
+import {
+  DEFAULT_TASK_RADIUS_MILES,
+  RAPID_CITY_CENTER,
+  RAPID_CITY_TASK_DOTS,
+  RAPID_CITY_VIEW_DELTA,
+} from '@/lib/geo';
 import type { Coordinates } from '@/lib/gig-types';
 
 type DiscoveryMapProps = {
@@ -7,35 +15,76 @@ type DiscoveryMapProps = {
   radiusMiles: number;
 };
 
-export function DiscoveryMap({ center, radiusMiles }: DiscoveryMapProps) {
+export function DiscoveryMap({ radiusMiles }: DiscoveryMapProps) {
+  const radius = radiusMiles || DEFAULT_TASK_RADIUS_MILES;
+
   return (
-    <MapView
-      style={{ height: 220 }}
-      initialRegion={{
-        latitude: center.latitude,
-        longitude: center.longitude,
-        latitudeDelta: 0.08,
-        longitudeDelta: 0.08,
-      }}
-      customMapStyle={darkMapStyle}
-      pointerEvents="none">
-      <Marker coordinate={center} pinColor="#8B5CF6" />
-      <Circle
-        center={center}
-        radius={radiusMiles * 1609.34}
-        fillColor="rgba(139, 92, 246, 0.16)"
-        strokeColor="rgba(139, 92, 246, 0.78)"
-        strokeWidth={2}
-      />
-    </MapView>
+    <View style={styles.mapFrame}>
+      <MapView
+        provider={PROVIDER_GOOGLE}
+        style={StyleSheet.absoluteFill}
+        mapType="standard"
+        pitchEnabled={false}
+        rotateEnabled={false}
+        initialCamera={{
+          center: RAPID_CITY_CENTER,
+          heading: 0,
+          pitch: 0,
+          zoom: 10.9,
+        }}
+        initialRegion={{
+          latitude: RAPID_CITY_CENTER.latitude,
+          longitude: RAPID_CITY_CENTER.longitude,
+          ...RAPID_CITY_VIEW_DELTA,
+        }}
+        pointerEvents="none">
+        <Circle
+          center={RAPID_CITY_CENTER}
+          radius={radius * 1609.34}
+          fillColor="rgba(139, 92, 246, 0.10)"
+          strokeColor="rgba(139, 92, 246, 0.70)"
+          strokeWidth={2}
+        />
+        {RAPID_CITY_TASK_DOTS.map((dot, index) => (
+          <Marker
+            key={dot.id}
+            coordinate={dot.coordinate}
+            pinColor={index === 0 ? '#10B981' : '#F59E0B'}
+            title={`Task ${index + 1}`}
+          />
+        ))}
+      </MapView>
+
+      <View style={styles.topPill} pointerEvents="none">
+        <Ionicons name="map" size={13} color="#FFFFFF" />
+        <Text style={styles.topPillText}>Rapid City - Google Maps - {radius} mi</Text>
+      </View>
+    </View>
   );
 }
 
-const darkMapStyle = [
-  { elementType: 'geometry', stylers: [{ color: '#111111' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#D4D4D8' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#000000' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2A2A2A' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0F172A' }] },
-  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-];
+const styles = StyleSheet.create({
+  mapFrame: {
+    height: 250,
+    overflow: 'hidden',
+    position: 'relative',
+    width: '100%',
+  },
+  topPill: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  topPillText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+});
